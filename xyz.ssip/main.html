@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSIP Website</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    min-height: 100%;
+    font-family: Arial, sans-serif;
+}
+
+#ssip-site {
+    min-height: 100vh;
+    padding: 20px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+#ssip-site img,
+#ssip-site video {
+    max-width: 100%;
+    height: auto;
+}
+
+#ssip-site audio {
+    max-width: 100%;
+}
+
+.ssip-link {
+    color: #1685ff;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.ssip-error {
+    color: #d33;
+    padding: 20px;
+    font-family: monospace;
+    white-space: pre-wrap;
+}
+</style>
+</head>
+
+<body>
+
+<main id="ssip-site">
+    <p>Loading SSIP website...</p>
+</main>
+
+<script>
+(async function SSIP_STANDARD_DECODE_1() {
+
+    const site = document.getElementById("ssip-site");
+
+    // Get code.txt from this website's folder.
+    const codeURL = new URL("code.txt", window.location.href);
+
+    let code;
+
+    try {
+        const response = await fetch(codeURL);
+
+        if (!response.ok) {
+            throw new Error("Could not locate code.txt");
+        }
+
+        code = await response.text();
+
+    } catch (error) {
+        site.innerHTML = "";
+        const message = document.createElement("div");
+        message.className = "ssip-error";
+        message.textContent = "SSIP ERROR: " + error.message;
+        site.appendChild(message);
+        return;
+    }
+
+    // Store website settings.
+    const settings = {};
+
+    // Read one SSIP instruction per line.
+    const lines = code.split(/\r?\n/);
+
+    // Remove surrounding quotes from values.
+    function clean(value) {
+        return value.trim().replace(/^["']|["']$/g, "");
+    }
+
+    // Parse and apply settings.
+    for (const line of lines) {
+
+        const entry = line.trim();
+
+        if (!entry || entry.startsWith("#")) continue;
+
+        // Standard settings.
+        const setting = entry.match(
+            /^([a-zA-Z]+)\s*:\s*("(?:[^"\\]|\\.)*"|'[^']*'|.*)$/
+        );
+
+        if (setting) {
+            const key = setting[1].toLowerCase();
+            const value = clean(setting[2]);
+
+            const allowed = [
+                "sitename",
+                "sitesize",
+                "centering",
+                "mobilesite",
+                "sitecat",
+                "browserindex",
+                "siteicon",
+                "crd",
+                "sitebg"
+            ];
+
+            if (allowed.includes(key)) {
+                settings[key] = value;
+            }
+        }
+    }
+
+    // Website name.
+    document.title = settings.sitename || "SSIP Website";
+
+    // Website icon.
+    if (settings.siteicon) {
+        const icon = document.createElement("link");
+        icon.rel = "icon";
+        icon.href = new URL(settings.siteicon, codeURL).href;
+        document.head.appendChild(icon);
+    }
+
+    // Browser indexing metadata.
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content =
+        settings.browserindex?.toLowerCase() === "true"
+        ? "index, follow"
+        : "noindex, nofollow";
+
+    document.head.appendChild(robots);
+
+    if (settings.sitecat) {
+        const category = document.createElement("meta");
+        category.name = "ssip-category";
+        category.content = settings.sitecat;
+        document.head.appendChild(category);
+    }
+
+    // Website background.
+    if (settings.sitebg) {
+        const bg = settings.sitebg;
+
+        if (/^#[0-9a-f]{3,8}$/i.test(bg) ||
+            /^[a-zA-Z]+$/.test(bg)) {
+            site.style.backgroundColor = bg;
+        } else {
+            site.style.backgroundImage =
+                `url("${new URL(bg, codeURL).href}")`;
+            site.style.backgroundSize = "cover";
+            site.style.backgroundPosition = "center";
+        }
+    }
+
+    // Website dimensions.
+    if (settings.sitesize) {
+        const size = settings.sitesize.match(
+            /^(\d+)\s*x\s*(\d+)$/i
+        );
+
+        if (size) {
+            site.style.maxWidth = size[1] + "px";
+            site.style.minHeight = size[2] + "px";
+        }
+    }
+
+    // Website alignment.
+    const alignment = (settings.centering || "center").toLowerCase();
+
+    if (["left", "center", "right"].includes(alignment)) {
+        site.style.alignItems = alignment === "left"
+            ? "flex-start"
+            : alignment === "right"
+                ? "flex-end"
+                : "center";
+
+        site.style.textAlign = alignment;
+    }
+
+    // Decode website content.
+    for (const line of lines) {
+
+        const entry = line.trim();
+
+        if (!entry || entry.startsWith("#")) continue;
+
+        // Text: t-3-c-#FFFFFF:"Hello"
+        const textMatch = entry.match(
+            /^t-([1-5])-c-(#[0-9a-fA-F]{3,8})\s*:\s*"(.*)"$/
+        );
+
+        if (textMatch) {
+            const element = document.createElement("div");
+
+            element.textContent = textMatch[3];
+            element.style.fontSize =
+                (textMatch[1] * 8 + 8) + "px";
+            element.style.color = textMatch[2];
+
+            site.appendChild(element);
+            continue;
+        }
+
+        // Link: link:"URL":"Display text"
+        const linkMatch = entry.match(
+            /^link\s*:\s*"([^"]*)"\s*:\s*"([^"]*)"$/
+        );
+
+        if (linkMatch) {
+            const link = document.createElement("a");
+
+            link.href = linkMatch[1];
+            link.textContent = linkMatch[2];
+            link.className = "ssip-link";
+
+            // Only allow web links.
+            if (/^https?:\/\//i.test(link.href)) {
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                site.appendChild(link);
+            }
+
+            continue;
+        }
+
+        // Media: media:"file"
+        const mediaMatch = entry.match(
+            /^media\s*:\s*"([^"]*)"$/
+        );
+
+        if (mediaMatch) {
+
+            const source = new URL(mediaMatch[1], codeURL);
+            const extension = source.pathname
+                .split(".").pop().toLowerCase();
+
+            let element;
+
+            if (["png", "jpg", "jpeg", "gif",
+                 "webp", "svg", "avif"].includes(extension)) {
+
+                element = document.createElement("img");
+                element.alt = "SSIP image";
+
+            } else if (["mp4", "webm", "ogv"].includes(extension)) {
+
+                element = document.createElement("video");
+                element.controls = true;
+
+            } else if (["mp3", "wav", "ogg", "m4a",
+                        "aac", "flac"].includes(extension)) {
+
+                element = document.createElement("audio");
+                element.controls = true;
+
+            } else {
+                continue;
+            }
+
+            element.src = source.href;
+            site.appendChild(element);
+        }
+    }
+
+})();
+</script>
+
+</body>
+</html>
