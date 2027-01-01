@@ -1,0 +1,14 @@
+sitename:"xyz"
+sitesize:"1920x1080"
+centering:"left"
+mobilesite:"true"
+sitecat:"index"
+browserindex:"false"
+siteicon:"https://ssipserver.github.io/net/xyz.ssip/media/siteicon.img"
+crd:"1/1/2027"
+sitebg:"#FFFFFF"
+
+t-2-c-#0000FF:"XYZ" 
+
+link:”https://ssipserver.github.io/net/testsite.ssip/media/siteicon.img”
+link:”https://ssipserver.github.io/net/xyz.ssip/media/siteicon.img"
